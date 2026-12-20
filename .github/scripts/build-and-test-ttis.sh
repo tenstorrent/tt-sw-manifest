@@ -14,10 +14,24 @@ set -euo pipefail
 GOLDEN_JSON="${GOLDEN_JSON:-./golden.json}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Output path mirrors the distro (id-version), matching the release layout.
+# Output path mirrors the distro (id-version) and the architecture we built on,
+# matching the release layout. The pins are not architecture-independent -- sfpi
+# in particular ships per-arch -- so the name has to say which arch it describes.
 # shellcheck disable=SC1091
 . /etc/os-release
-TTIS="golden/${ID:-unknown}-${VERSION_ID:-unknown}.ttis"
+DISTRO="${ID:-unknown}-${VERSION_ID:-unknown}"
+case "$(uname -m)" in
+  x86_64) ARCH=amd64 ;;
+  aarch64) ARCH=arm64 ;;
+  riscv64) ARCH=riscv64 ;;
+  *) ARCH="$(uname -m)" ;;
+esac
+TTIS="golden/${DISTRO}-${ARCH}.ttis"
+# Set for amd64 only: tt-installer releases before the arch suffix ask for the
+# unqualified name, and every manifest published so far was amd64. Keep that name
+# as an alias so those releases keep resolving; drop it once the installer floor
+# understands the suffix.
+TTIS_COMPAT=""
 
 INSTALLER_VER="$(jq -r '.installer' "${GOLDEN_JSON}")"
 INSTALLER_REPO="${INSTALLER_REPO:-tenstorrent/tt-installer}"
@@ -29,6 +43,12 @@ GOLDEN_JSON="${GOLDEN_JSON}" bash "${SCRIPT_DIR}/golden-install.sh" --export "${
 
 echo "── Exported ${TTIS} ──"
 cat "${TTIS}"
+
+if [[ "${ARCH}" = amd64 ]]; then
+  TTIS_COMPAT="golden/${DISTRO}.ttis"
+  cp "${TTIS}" "${TTIS_COMPAT}"
+  echo "── Also wrote ${TTIS_COMPAT} (compatibility alias) ──"
+fi
 
 echo "── Fetch ttis.sh (${TTIS_URL}) ──"
 curl -fsSL "${TTIS_URL}" -o /tmp/ttis.sh
@@ -53,4 +73,4 @@ PKG_MANAGER="${PM}" DISTRO_ID="${DID}" TTIS_FILE="${TTIS}" bash -c '
   echo "round-trip ok: kmd=${_arg_kmd_version:-} tools=${_arg_systools_version:-} sfpi=${_arg_sfpi_version:-} smi=${_arg_smi_version:-} flash=${_arg_flash_version:-} fw=${_arg_fw_version:-}"
 '
 
-echo "All .ttis checks passed for ${TTIS}"
+echo "All .ttis checks passed for ${TTIS}${TTIS_COMPAT:+ (alias ${TTIS_COMPAT})}"
