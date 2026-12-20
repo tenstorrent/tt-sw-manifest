@@ -35,7 +35,7 @@ Manual run: Actions → **Renovate** → Run workflow (optional dry-run logs wit
 
 The same suite runs on every relevant PR, on Renovate bump PRs, on pushes to `main` / `renovate/**`, and again when **Golden — release** is dispatched. (Post-merge pushes may skip if the same content already passed on the PR.)
 
-1. **Distro install + `.ttis` export** — On GitHub-hosted `ubuntu-latest`, spin up Docker images for **Ubuntu 22.04**, **Ubuntu 24.04**, **Debian 13**, and **Fedora 43**. Install the [`golden.json`](golden.json) pins with tt-installer, export a per-distro `.ttis`, validate it, and round-trip import. These `.ttis` files become release artifacts.
+1. **Distro install + `.ttis` export** — On GitHub-hosted `ubuntu-latest`, spin up Docker images for **Ubuntu 22.04**, **Ubuntu 24.04**, **Debian 13**, and **Fedora 43**. Install the [`golden.json`](golden.json) pins with tt-installer, export a per-distro, per-architecture `.ttis`, validate it, and round-trip import. These `.ttis` files become release artifacts.
 
 2. **Hardware install** — On the HW runners, install the stack with tt-installer (`--hw --force-flash`) so KMD, tools, firmware, and Metal images match the pins.
 
@@ -96,12 +96,20 @@ Each release attaches:
 | File | Contents |
 |------|----------|
 | `golden.json` | Repo pins **plus** `test-sha` (validation commit) |
-| `ubuntu-22.04.ttis` | tt-installer schema from a real install on Ubuntu 22.04 |
-| `ubuntu-24.04.ttis` | Same for Ubuntu 24.04 |
-| `debian-13.ttis` | Same for Debian 13 |
-| `fedora-43.ttis` | Same for Fedora 43 |
+| `ubuntu-22.04-amd64.ttis` | tt-installer schema from a real install on Ubuntu 22.04 |
+| `ubuntu-24.04-amd64.ttis` | Same for Ubuntu 24.04 |
+| `debian-13-amd64.ttis` | Same for Debian 13 |
+| `fedora-43-amd64.ttis` | Same for Fedora 43 |
+| `ubuntu-22.04.ttis`, … | Unqualified copies of the four above, for installers that predate the suffix |
 
 The `.ttis` files are **exported from CI installs**, not hand-written. Consumers use these with tt-installer (`--import-schema` / `ttis.sh`); see [tt-installer](https://github.com/tenstorrent/tt-installer).
+
+The pins are **not architecture-independent** — `sfpi` ships a separate build per
+architecture — so a schema is named `<distro>-<version>-<arch>.ttis` and describes the
+architecture it was exported on. CI builds on `ubuntu-latest`, so today that is `amd64`
+only, and the unqualified name is kept as an alias for it. Publishing `arm64` or `riscv64`
+schemas needs `sfpi` for those architectures in `ppa.tenstorrent.com`, which it is not in
+yet; the naming is in place so that becomes a matrix entry rather than a rename.
 
 ## Contributing
 
