@@ -66,7 +66,6 @@ jq -r '
   "  smi:           \(.smi)",
   "  flash:         \(.flash)",
   "  sfpi:          \(.sfpi // "(not set)")",
-  "  hugepages:     \(.hugepages // "(not set)")",
   "  firmware:      \(.firmware)",
   "  metal-version: \(.["metal-version"] // .["metalium-image-tag"] // "n/a")",
   "  metal-upstream-tag: \(.["metal-upstream-tag"] // "(fallback to metal-version)")"
@@ -204,14 +203,12 @@ EXPECTED_KMD="$(jq -r '.kmd' "${GOLDEN_JSON}")"
 EXPECTED_SMI="$(jq -r '.smi' "${GOLDEN_JSON}")"
 EXPECTED_FLASH="$(jq -r '.flash' "${GOLDEN_JSON}")"
 EXPECTED_SFPI="$(jq -r '.sfpi // empty' "${GOLDEN_JSON}")"
-EXPECTED_TOOLS="$(jq -r '.hugepages // empty' "${GOLDEN_JSON}")"
 
 ACTUAL_INSTALLER="$(read_installer_version)"
 ACTUAL_KMD="$(read_kmd_version)"
 ACTUAL_SMI="$(read_cli_semver tt-smi)"
 ACTUAL_FLASH="$(read_cli_semver tt-flash)"
 ACTUAL_SFPI="$(read_system_pkg_version sfpi)"
-ACTUAL_TOOLS="$(read_system_pkg_version tenstorrent-tools)"
 
 fail=0
 if ! run_python_cli_smoke_tests "${EXPECTED_SMI}" "${EXPECTED_FLASH}"; then
@@ -228,24 +225,6 @@ check_row() {
     fail=1
   fi
   printf "| %-12s | %-14s | %-14s | %-4s |\n" "${name}" "${expected}" "${actual}" "${ok}"
-}
-
-# For packages that are only installed on some paths (e.g. tenstorrent-tools /
-# hugepages): check when both a golden pin and an installed version are present;
-# otherwise report SKIP without failing.
-check_optional_row() {
-  local name="$1"
-  local expected="$2"
-  local actual="$3"
-  if [[ -z "${expected}" ]]; then
-    printf "| %-12s | %-14s | %-14s | %-4s |\n" "${name}" "(not pinned)" "${actual:-(absent)}" "SKIP"
-    return
-  fi
-  if [[ -z "${actual}" ]]; then
-    printf "| %-12s | %-14s | %-14s | %-4s |\n" "${name}" "${expected}" "(not installed)" "SKIP"
-    return
-  fi
-  check_row "${name}" "${expected}" "${actual}"
 }
 
 echo ""
@@ -267,7 +246,6 @@ if [[ -n "${EXPECTED_SFPI}" ]]; then
 else
   printf "| %-12s | %-14s | %-14s | %-4s |\n" "sfpi" "(not pinned)" "${ACTUAL_SFPI:-(absent)}" "SKIP"
 fi
-check_optional_row "hugepages" "${EXPECTED_TOOLS}" "${ACTUAL_TOOLS}"
 echo ""
 
 if [[ "${fail}" -ne 0 ]]; then

@@ -3,8 +3,7 @@
   "smi": "6.8.1",
   "flash": "4.2.0",
   "sfpi": "7.96.0",
-  "hugepages": "1.4.1",
   "firmware": "19.17.1",
   "metal-version": "v0.81.1",
-  "installer": "3.6.3"
+  "installer": "3.7.0"
 }

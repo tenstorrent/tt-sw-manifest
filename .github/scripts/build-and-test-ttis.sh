@@ -50,7 +50,7 @@ PKG_MANAGER="${PM}" DISTRO_ID="${DID}" TTIS_FILE="${TTIS}" bash -c '
   source /tmp/ttis.sh
   ttis_import "${TTIS_FILE}"
   [[ "${_arg_install_kmd:-}" =~ ^(on|off)$ ]] || { echo "round-trip: _arg_install_kmd not set"; exit 1; }
-  echo "round-trip ok: kmd=${_arg_kmd_version:-} tools=${_arg_systools_version:-} sfpi=${_arg_sfpi_version:-} smi=${_arg_smi_version:-} flash=${_arg_flash_version:-} fw=${_arg_fw_version:-}"
+  echo "round-trip ok: kmd=${_arg_kmd_version:-} sfpi=${_arg_sfpi_version:-} smi=${_arg_smi_version:-} flash=${_arg_flash_version:-} fw=${_arg_fw_version:-}"
 '
 
 echo "All .ttis checks passed for ${TTIS}"

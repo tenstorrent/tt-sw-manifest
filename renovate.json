@@ -78,20 +78,6 @@
     },
     {
       "customType": "regex",
-      "description": "tools (tt-system-tools → tenstorrent-tools apt/dnf package)",
-      "managerFilePatterns": [
-        "/golden\\.json$/"
-      ],
-      "matchStrings": [
-        "\"hugepages\"\\s*:\\s*\"(?<currentValue>[^\"]+)\""
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "hugepages",
-      "packageNameTemplate": "tenstorrent/tt-system-tools",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
       "description": "firmware (tt-system-firmware)",
       "managerFilePatterns": [
         "/golden\\.json$/"
@@ -147,8 +133,7 @@
         "smi",
         "flash",
         "firmware",
-        "installer",
-        "hugepages"
+        "installer"
       ],
       "extractVersion": "^v(?<version>.*)$"
     },

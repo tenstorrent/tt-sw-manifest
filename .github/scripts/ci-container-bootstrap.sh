@@ -17,17 +17,6 @@ else
   dnf install -y git python3-pip jq curl sudo ca-certificates procps-ng findutils which libatomic
 fi
 
-# tenstorrent-tools runs `systemctl` in its post-install scriptlet (to enable the
-# hugepages unit). Containers have no systemd: on dnf/Fedora a non-zero scriptlet
-# aborts the whole rpm transaction, while apt/dpkg only logs and continues. We
-# install this package solely so --export-schema can resolve its version, so drop
-# in a no-op shim where systemctl is absent to keep the scriptlet (and the install)
-# happy. Harmless on images that already ship a real systemctl.
-if ! command -v systemctl >/dev/null 2>&1; then
-  printf '#!/bin/sh\nexit 0\n' > /usr/bin/systemctl
-  chmod 0755 /usr/bin/systemctl
-fi
-
 id testuser >/dev/null 2>&1 || useradd -m -s /bin/bash testuser
 echo "testuser ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/testuser
 

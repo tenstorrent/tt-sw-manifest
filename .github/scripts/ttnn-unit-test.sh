@@ -27,15 +27,6 @@ resolve_metalium_release_image() {
   printf '%s:%s\n' "${GOLDEN_METALIUM_RELEASE_REPO}" "$(normalize_metal_image_tag "$(read_golden_metal_version)")"
 }
 
-golden_check_hugepages() {
-  if [[ -d /dev/hugepages-1G ]] || [[ -d /dev/hugepages ]]; then
-    return 0
-  fi
-  echo "FAIL: host hugepages are not configured (/dev/hugepages-1G and /dev/hugepages missing)." >&2
-  echo "  Run golden-install.sh --hw (uses --install-hugepages)." >&2
-  return 1
-}
-
 if [[ ! -f "${GOLDEN_JSON}" ]]; then
   echo "golden.json not found at ${GOLDEN_JSON}" >&2
   exit 1
@@ -48,8 +39,6 @@ if [[ ! -f "${WORKLOAD_PY}" ]]; then
   echo "workload script not found at ${WORKLOAD_PY}" >&2
   exit 1
 fi
-
-golden_check_hugepages
 
 _resolve_container_cmd() {
   if [[ -n "${CONTAINER_CMD:-}" ]]; then
@@ -103,7 +92,6 @@ fi
 ${CONTAINER_CMD} run --rm \
   --privileged \
   --log-driver none \
-  --volume=/dev/hugepages-1G:/dev/hugepages-1G \
   --volume="${WORKLOAD_PY}:/metalium-workload.py:ro" \
   --device=/dev/tenstorrent:/dev/tenstorrent \
   --network=host \

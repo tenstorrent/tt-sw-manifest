@@ -16,7 +16,6 @@ These are the system-software and compiler pieces we pin and test together as on
 | `smi` | [tt-smi](https://github.com/tenstorrent/tt-smi) |
 | `flash` | [tt-flash](https://github.com/tenstorrent/tt-flash) |
 | `sfpi` | [sfpi](https://github.com/tenstorrent/sfpi) (compiler toolchain) |
-| `hugepages` | [tt-system-tools](https://github.com/tenstorrent/tt-system-tools) → `tenstorrent-tools` |
 | `firmware` | [tt-system-firmware](https://github.com/tenstorrent/tt-system-firmware) |
 | `metal-version` | [tt-metal](https://github.com/tenstorrent/tt-metal) (Metalium / default `upstream-tests-bh*` tag) |
 | `installer` | [tt-installer](https://github.com/tenstorrent/tt-installer) (release CI uses to install) |
@@ -37,7 +36,7 @@ The same suite runs on every relevant PR, on Renovate bump PRs, on pushes to `ma
 
 1. **Distro install + `.ttis` export** — On GitHub-hosted `ubuntu-latest`, spin up Docker images for **Ubuntu 22.04**, **Ubuntu 24.04**, **Debian 13**, and **Fedora 43**. Install the [`golden.json`](golden.json) pins with tt-installer, export a per-distro `.ttis`, validate it, and round-trip import. These `.ttis` files become release artifacts.
 
-2. **Hardware install** — On the HW runners, install the stack with tt-installer (`--hw --force-flash`) so KMD, tools, firmware, and Metal images match the pins.
+2. **Hardware install** — On the HW runners, install the stack with tt-installer (`--hw --force-flash`) so KMD, firmware, and Metal images match the pins.
 
 3. **Version verify** — On the HW runners, confirm installed packages/CLIs match [`golden.json`](golden.json) (`verify-versions.sh`).
 
