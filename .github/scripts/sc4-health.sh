@@ -19,21 +19,19 @@ echo "hosts (${NHOSTS}): ${SC4_HOSTS}"
 ip -br addr show "${MPI_IF}" || true
 stage_exabox || { echo "ERROR: could not copy the exabox scripts out of ${EXABOX_IMAGE}" >&2; exit 1; }
 
-echo "=== Device holders and hugepages on every host ==="
+echo "=== Device holders on every host ==="
 # A process that keeps /dev/tenstorrent/* open (a pod, a stale container, an
 # old test) makes the tests wait on the KMD lock forever. /proc is mounted with
 # hidepid on these hosts, so look the holder up with sudo.
 HOLDERS='h=$(hostname); p=$(sudo fuser /dev/tenstorrent/* 2>/dev/null | tr -s " " "\n" | grep -E "^[0-9]+$" | sort -u | paste -sd" " -);
-hp=$(awk "/HugePages_Total/ {print \$2}" /proc/meminfo);
 if [ -n "$p" ]; then
   echo "[$h] HELD by: $(sudo ps -o pid=,ppid=,user=,lstart=,etime=,cmd= -p "${p// /,}" | cut -c1-200 | tr "\n" ";")";
   sudo fuser -v /dev/tenstorrent/* 2>&1 | sed "s/^/[$h] fuser: /";
   for q in $p; do echo "[$h] cgroup $q: $(sudo cat /proc/$q/cgroup 2>/dev/null | tr "\n" " ")"; done;
 fi;
-echo "HOLD_RESULT|$h|${p:-none}|hugepages=${hp}"'
+echo "HOLD_RESULT|$h|${p:-none}"'
 on_all_hosts "${SC4_HOSTS}" "${HOLDERS}" 2>&1 | tee "${SC4_LOG_DIR}/device_holders.log"
 held=$(grep -E '^HOLD_RESULT\|' "${SC4_LOG_DIR}/device_holders.log" | awk -F'|' '$3 != "none" {print $2}' | paste -sd, -)
-nohp=$(grep -E '^HOLD_RESULT\|' "${SC4_LOG_DIR}/device_holders.log" | awk -F'|' '$4 == "hugepages=0" {print $2}' | paste -sd, -)
 if [[ -n "${held}" ]]; then
   record FAIL "free devices" "in use on: ${held} (see device_holders.log)"
   summarize "SC4 health on ${SC4_HOSTS}"
@@ -41,7 +39,6 @@ if [[ -n "${held}" ]]; then
   exit 1
 fi
 record PASS "free devices" "no other process has /dev/tenstorrent open"
-[[ -n "${nohp}" ]] && record WARN "hugepages" "none reserved on: ${nohp}"
 
 echo "=== tt-smi -glx_reset on every host ==="
 # Hosts may have tt-smi on the user's PATH or only in the root venv the golden

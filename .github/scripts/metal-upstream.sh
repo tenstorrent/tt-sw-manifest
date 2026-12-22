@@ -139,15 +139,6 @@ resolve_board_profile() {
   esac
 }
 
-golden_check_hugepages() {
-  if [[ -d /dev/hugepages-1G ]] || [[ -d /dev/hugepages ]]; then
-    return 0
-  fi
-  echo "FAIL: host hugepages are not configured (/dev/hugepages-1G and /dev/hugepages missing)." >&2
-  echo "  Run golden-install.sh --hw (uses --install-hugepages)." >&2
-  return 1
-}
-
 write_container_entrypoint() {
   local out="${1:?}"
   cat >"${out}" <<EOF
@@ -236,7 +227,6 @@ case "${RUNNER_LABEL}" in
 esac
 
 resolve_board_profile "${BOARD}"
-golden_check_hugepages
 
 if [[ ! -d "${HF_MODELS_HOST}" ]]; then
   echo "FAIL: host weights directory missing: ${HF_MODELS_HOST}" >&2
@@ -362,8 +352,6 @@ run_in_container() {
     --cap-add SYS_MODULE \
     "${device_args[@]}" \
     --user=root \
-    --volume=/dev/hugepages-1G:/dev/hugepages-1G \
-    --volume=/dev/hugepages:/dev/hugepages \
     --volume="${HF_MODELS_HOST}/:${HF_MODELS_HOST}/" \
     --volume="${ENTRYPOINT_HOST}:/tmp/golden-metal-upstream-entrypoint.sh:ro" \
     "${env_args[@]}" \

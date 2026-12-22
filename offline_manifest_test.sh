@@ -607,10 +607,6 @@ run_wh_6u_metal_upstream() {
   image="${WH_6U_IMAGE_REPO}:$(normalize_metal_image_tag "${metal_tag}")"
   llama_dir="${LLAMA_DIR:-${HF_MODELS_HOST}/meta-llama/Llama-3.1-8B-Instruct}"
 
-  if [[ ! -d /dev/hugepages-1G ]]; then
-    echo "FAIL: /dev/hugepages-1G is missing" >&2
-    return 1
-  fi
   if [[ ! -e /dev/tenstorrent ]]; then
     echo "FAIL: /dev/tenstorrent is missing" >&2
     return 1
@@ -644,7 +640,6 @@ run_wh_6u_metal_upstream() {
 
   # Do not run tt-smi / Luwen tools while this container is up.
   timeout --preserve-status "${METAL_UPSTREAM_TIMEOUT}" docker run --rm \
-    -v /dev/hugepages-1G:/dev/hugepages-1G \
     "${device_args[@]}" \
     -v "${llama_dir}:${llama_dir}" \
     -e HF_MODEL="${llama_dir}" \
