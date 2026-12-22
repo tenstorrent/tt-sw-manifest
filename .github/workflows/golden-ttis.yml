@@ -2,7 +2,7 @@
 # the installed versions with tt-installer --export-schema into a per-distro
 # .ttis file, and verify it.
 #
-# The exported .ttis is the release artifact: tenstorrent-tools and sfpi versions
+# The exported .ttis is the release artifact: package versions (e.g. sfpi)
 # come from what actually installed; firmware is recorded from golden.json as
 # assumed-flashed (CI has no device to flash). Publishing is manual via golden-release.yml.
 name: Golden — ttis

@@ -6,15 +6,14 @@
 #   golden-install.sh --ttis <file>
 #   golden-install.sh --export <file>
 #
-#   --hw           Hardware runner: hugepages, metalium container, container runtime,
+#   --hw           Hardware runner: metalium container, container runtime,
 #                  upstream-tests-bh pull. Requires root.
 #   --force-flash  Flash firmware during install (default: off).
 #   --ttis <file>  No-hardware install driven by a compiled .ttis file via
 #                  tt-installer --import-schema (version pins come from the file,
 #                  not from individual flags). Mutually exclusive with --hw.
 #   --export <file> No-hardware install of the full host software stack (kmd +
-#                  tenstorrent-tools/hugepages + sfpi + tt-smi/tt-flash) at
-#                  golden.json pins, then tt-installer --export-schema captures the
+#                  sfpi + tt-smi/tt-flash) at golden.json pins, then tt-installer --export-schema captures the
 #                  actually-installed versions into <file>. Firmware is recorded
 #                  from golden.json (assumed-flashed; never actually flashed here)
 #                  and machine-specific python_env fields are normalized for
@@ -140,7 +139,6 @@ KMD_VER="$(jq -r '.kmd' "${GOLDEN_JSON}")"
 SMI_VER="$(jq -r '.smi' "${GOLDEN_JSON}")"
 FLASH_VER="$(jq -r '.flash' "${GOLDEN_JSON}")"
 SFPI_VER="$(jq -r '.sfpi // empty' "${GOLDEN_JSON}")"
-TOOLS_VER="$(jq -r '.hugepages // empty' "${GOLDEN_JSON}")"
 FW_VER="$(jq -r '.firmware' "${GOLDEN_JSON}")"
 
 INSTALLER_TAG="${INSTALLER_TAG:-v${INSTALLER_VER}}"
@@ -161,7 +159,7 @@ record_installer_venv() {
 # ── .ttis import mode (no hardware) ──────────────────────────────────────────
 # Install the stack from a compiled .ttis file. tt-installer's install.sh sources
 # ttis.sh from its own directory, so we fetch both into /tmp. Version pins,
-# hugepages/sfpi, firmware (off) and container runtime all come from the file;
+# sfpi, firmware (off) and container runtime all come from the file;
 # only the non-schema components are disabled here.
 if [[ -n "${TTIS_FILE}" ]]; then
   if [[ "${HW}" -eq 1 ]]; then
@@ -244,7 +242,6 @@ if [[ "${HW}" -eq 1 ]]; then
   fi
 
   INSTALL_TIMEOUT=1800
-  HUGE_PAGES_ARGS=(--install-hugepages)
   METALIUM_ARGS=(--install-metalium-container)
   # Runners already have docker/podman; do not let the installer install one.
   CONTAINER_RUNTIME_ARGS=(--install-container-runtime none)
@@ -269,14 +266,10 @@ else
 
   if [[ -n "${EXPORT_FILE}" ]]; then
     # Export run: install the whole host software stack so --export-schema can
-    # resolve real versions for tenstorrent-tools (gated by --install-hugepages)
-    # and sfpi. The installer sources ttis.sh from its own directory, so fetch it
+    # resolve the real version of sfpi. The installer sources ttis.sh from its own directory, so fetch it
     # next to install.sh (the import path does the same).
     echo "sfpi:        ${SFPI_VER:-(latest)}"
-    echo "tools:       ${TOOLS_VER:-(latest)}"
     echo "export:      ${EXPORT_FILE}"
-    HUGE_PAGES_ARGS=(--install-hugepages)
-    [[ -n "${TOOLS_VER}" ]] && HUGE_PAGES_ARGS+=(--systools-version "${TOOLS_VER}")
     SFPI_ARGS=(--install-sfpi)
     [[ -n "${SFPI_VER}" ]] && SFPI_ARGS+=(--sfpi-version "${SFPI_VER}")
     EXPORT_ARGS=(--export-schema "${EXPORT_FILE}")
@@ -288,7 +281,6 @@ else
   else
     # Same host software stack as the golden-ttis export run, minus schema write.
     echo "sfpi:        ${SFPI_VER:-(latest)}"
-    HUGE_PAGES_ARGS=(--no-install-hugepages)
     SFPI_ARGS=(--install-sfpi)
     [[ -n "${SFPI_VER}" ]] && SFPI_ARGS+=(--sfpi-version "${SFPI_VER}")
     EXPORT_ARGS=()
@@ -312,7 +304,6 @@ chmod +x /tmp/tt-install.sh
 timeout "${INSTALL_TIMEOUT}" bash /tmp/tt-install.sh \
   --mode-non-interactive \
   --install-kmd \
-  "${HUGE_PAGES_ARGS[@]}" \
   "${FW_UPDATE_ARGS[@]}" \
   "${METALIUM_ARGS[@]}" \
   --no-install-metalium-models-container \
